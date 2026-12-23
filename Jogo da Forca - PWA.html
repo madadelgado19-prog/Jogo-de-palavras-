@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Forca • Palavras &amp; Sabores</title>
+
+  <!-- Meta tags PWA para instalação no celular e empacotamento (Bubblewrap / PWABuilder) -->
+  <meta name="theme-color" content="#6B442A" />
+  <meta name="description" content="Jogo da Forca acolhedor em português com categorias temáticas, níveis progressivos, dicas e frases inspiradoras." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Forca" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonte Google: Plus Jakarta Sans & Lora para um visual elegante e acolhedor -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-cream: #FBF6F0;
+      --bg-card: #FFFFFF;
+      --bg-warm: #F4EAE0;
+      --brown-dark: #4A2E1B;
+      --brown-mid: #6B442A;
+      --brown-soft: #9C7256;
+      --salmon-light: #F7D4C6;
+      --salmon-mid: #E89D82;
+      --salmon-deep: #D27356;
+      --sage: #6E8B6D;
+      --border-soft: #E8DACB;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-cream);
+      color: var(--brown-dark);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-title {
+      font-family: 'Lora', serif;
+    }
+
+    /* Botões principais com efeito tátil suave */
+    .btn-primary {
+      background: linear-gradient(135deg, var(--salmon-deep), #C15F42);
+      color: #FFFBF7;
+      box-shadow: 0 6px 18px rgba(193, 95, 66, 0.28);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    }
+    .btn-primary:hover {
+      box-shadow: 0 8px 22px rgba(193, 95, 66, 0.36);
+    }
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-warm);
+      color: var(--brown-dark);
+      border: 1px solid var(--border-soft);
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-secondary:hover {
+      background-color: #ECDDD0;
+    }
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Animação suave de entrada de telas */
+    .fade-in {
+      animation: fadeInUp 0.28s ease-out forwards;
+    }
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Animação dos traços do boneco da forca em SVG */
+    .hangman-part {
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+      opacity: 0;
+      transition: stroke-dashoffset 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .hangman-part.visible {
+      stroke-dashoffset: 0;
+      opacity: 1;
+    }
+
+    /* Balanço sutil quando o jogador perde */
+    .hangman-swing {
+      transform-origin: 135px 38px;
+      animation: swing 2.4s ease-in-out infinite;
+    }
+    @keyframes swing {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+
+    /* Animação de letra revelada */
+    .letter-pop {
+      animation: popIn 0.26s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Teclado virtual confortável para toque no celular */
+    .key-btn {
+      background-color: #FFFFFF;
+      color: var(--brown-dark);
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 2px 0 var(--border-soft);
+      transition: transform 0.08s ease, background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+    }
+    .key-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .key-btn.correct {
+      background-color: var(--sage);
+      color: #FFFFFF;
+      border-color: var(--sage);
+      box-shadow: 0 2px 0 #536C52;
+    }
+    .key-btn.wrong {
+      background-color: var(--salmon-light);
+      color: #9A5542;
+      border-color: #EBC0AF;
+      box-shadow: none;
+      opacity: 0.72;
+    }
+    .key-btn:disabled {
+      cursor: default;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-between min-h-screen px-3 py-4 sm:py-6">
+
+  <!-- Container principal mobile-first -->
+  <div class="w-full max-w-md mx-auto flex flex-col flex-1 gap-3">
+
+    <!-- Cabeçalho superior fixo -->
+    <header class="flex items-center justify-between px-1">
+      <button id="btn-home-top" class="flex items-center gap-2 text-left group focus:outline-none" aria-label="Voltar ao início">
+        <span class="w-9 h-9 rounded-xl bg-[#F7D4C6] text-[#6B442A] flex items-center justify-center shadow-sm group-active:scale-95 transition">
+          <!-- Ícone minimalista de pena/livro em SVG -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </span>
+        <div>
+          <h1 class="font-serif-title font-bold text-lg leading-tight text-[#4A2E1B]">Forca</h1>
+          <p class="text-[11px] font-medium text-[#9C7256] leading-none">Palavras &amp; Sabores</p>
+        </div>
+      </button>
+
+      <!-- Controles rápidos: Som e Recorde -->
+      <div class="flex items-center gap-2">
+        <div class="px-2.5 py-1.5 rounded-xl bg-[#F4EAE0] border border-[#E8DACB] flex items-center gap-1.5" title="Recorde salvo">
+          <span class="text-xs">🏆</span>
+          <span id="header-best" class="text-xs font-bold text-[#4A2E1B]">0</span>
+        </div>
+
+        <button id="btn-sound" class="w-9 h-9 rounded-xl bg-[#F4EAE0] border border-[#E8DACB] flex items-center justify-center text-[#6B442A] active:scale-95 transition" aria-label="Ligar ou desligar som" title="Som">
+          <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- TELA 1: INÍCIO (Limpa e acolhedora)        -->
+    <!-- ========================================== -->
+    <main id="screen-home" class="flex-1 flex flex-col justify-between gap-4 fade-in">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#E8DACB] flex flex-col gap-5">
+        <!-- Boas-vindas -->
+        <div class="text-center">
+          <span class="inline-block px-3 py-1 rounded-full bg-[#F7D4C6]/60 text-[#9C4E35] text-xs font-bold tracking-wide uppercase mb-2">
+            Edição Especial
+          </span>
+          <h2 class="font-serif-title text-2xl sm:text-3xl font-bold text-[#4A2E1B] leading-snug">
+            Um momento leve<br />para exercitar a mente
+          </h2>
+          <p class="text-sm text-[#7B5A44] mt-1.5">
+            Escolha um tema, o nível e descubra a palavra secreta.
+          </p>
+        </div>
+
+        <!-- Seleção de Categorias -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#9C7256] mb-2">
+            Categoria
+          </label>
+          <div id="category-grid" class="grid grid-cols-2 gap-2">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+
+        <!-- Seleção de Nível -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#9C7256] mb-2">
+            Nível
+          </label>
+          <div id="level-grid" class="grid grid-cols-3 gap-2">
+            <!-- Preenchido via JS -->
+          </div>
+        </div>
+
+        <!-- Painel de Recorde & Sequência -->
+        <div class="grid grid-cols-3 gap-2 bg-[#FBF6F0] rounded-2xl p-3 border border-[#E8DACB] text-center">
+          <div>
+            <p class="text-[11px] font-semibold text-[#9C7256]">Pontuação</p>
+            <p id="home-score" class="text-lg font-extrabold text-[#4A2E1B]">0</p>
+          </div>
+          <div class="border-x border-[#E8DACB]">
+            <p class="text-[11px] font-semibold text-[#9C7256]">Sequência</p>
+            <p id="home-streak" class="text-lg font-extrabold text-[#D27356]">0</p>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold text-[#9C7256]">Recorde</p>
+            <p id="home-best" class="text-lg font-extrabold text-[#6E8B6D]">0</p>
+          </div>
+        </div>
+
+        <!-- Botão principal Jogar -->
+        <button id="btn-start-game" class="btn-primary w-full py-3.5 rounded-2xl text-base font-bold tracking-wide">
+          Jogar Agora
+        </button>
+      </div>
+
+      <!-- Rodapé discreto -->
+      <p class="text-center text-xs text-[#9C7256] pb-1">
+        Funciona offline no celular • Salva seu recorde automaticamente
+      </p>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- TELA 2: JOGO ATIVO                         -->
+    <!-- ========================================== -->
+    <main id="screen-game" class="hidden flex-1 flex flex-col gap-3 fade-in">
+      <!-- Barra de status da rodada -->
+      <div class="flex items-center justify-between bg-white rounded-2xl px-3.5 py-2.5 border border-[#E8DACB] shadow-sm">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="game-cat-badge" class="px-2.5 py-1 rounded-full bg-[#F7D4C6]/70 text-[#6B442A] text-xs font-bold truncate">
+            Tema
+          </span>
+          <span id="game-level-badge" class="px-2 py-0.5 rounded-full bg-[#F4EAE0] text-[#7B5A44] text-[11px] font-semibold">
+            Fácil
+          </span>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs font-bold text-[#4A2E1B]">
+          <span title="Sequência de vitórias">🔥 <span id="game-streak">0</span></span>
+          <span title="Pontuação atual">⭐ <span id="game-score">0</span></span>
+        </div>
+      </div>
+
+      <!-- Área da Forca + Dica -->
+      <div class="bg-white rounded-3xl p-4 border border-[#E8DACB] shadow-sm flex flex-col items-center gap-2">
+        <!-- Indicador de tentativas e botão de dica -->
+        <div class="w-full flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-[#9C7256]">Vidas:</span>
+            <div id="lives-dots" class="flex gap-1">
+              <!-- Pontinhos de vida via JS -->
+            </div>
+          </div>
+
+          <button id="btn-hint" class="px-3 py-1.5 rounded-xl bg-[#FBF6F0] border border-[#E8DACB] text-xs font-bold text-[#6B442A] hover:bg-[#F4EAE0] active:scale-95 transition flex items-center gap-1 disabled:opacity-50">
+            <span>💡</span>
+            <span id="btn-hint-text">Dica (-15 pts)</span>
+          </button>
+        </div>
+
+        <!-- SVG da Forca com animação suave -->
+        <div class="w-40 h-36 sm:w-44 sm:h-40 flex items-center justify-center">
+          <svg id="hangman-svg" viewBox="0 0 200 180" class="w-full h-full">
+            <!-- Base da forca (sempre visível) -->
+            <path d="M24 166 H112" stroke="#8C6244" stroke-width="6" stroke-linecap="round" />
+            <path d="M52 166 V24 H135 V40" stroke="#6B442A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+            <path d="M52 46 L76 24" stroke="#8C6244" stroke-width="4" stroke-linecap="round" />
+
+            <!-- Grupo do boneco (balança suavemente ao perder) -->
+            <g id="hangman-body">
+              <!-- Erro 1: Cabeça -->
+              <circle id="part-0" class="hangman-part" cx="135" cy="58" r="18" stroke="#4A2E1B" stroke-width="4.5" fill="#F7D4C6" />
+              <!-- Erro 2: Tronco -->
+              <line id="part-1" class="hangman-part" x1="135" y1="76" x2="135" y2="118" stroke="#4A2E1B" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Erro 3: Braço esquerdo -->
+              <line id="part-2" class="hangman-part" x1="135" y1="86" x2="112" y2="106" stroke="#4A2E1B" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Erro 4: Braço direito -->
+              <line id="part-3" class="hangman-part" x1="135" y1="86" x2="158" y2="106" stroke="#4A2E1B" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Erro 5: Perna esquerda -->
+              <line id="part-4" class="hangman-part" x1="135" y1="118" x2="116" y2="148" stroke="#4A2E1B" stroke-width="4.5" stroke-linecap="round" />
+              <!-- Erro 6: Perna direita -->
+              <line id="part-5" class="hangman-part" x1="135" y1="118" x2="154" y2="148" stroke="#4A2E1B" stroke-width="4.5" stroke-linecap="round" />
+
+              <!-- Expressão triste ao perder -->
+              <g id="face-sad" class="opacity-0 transition-opacity duration-300">
+                <line x1="127" y1="53" x2="131" y2="57" stroke="#4A2E1B" stroke-width="2" stroke-linecap="round" />
+                <line x1="131" y1="53" x2="127" y2="57" stroke="#4A2E1B" stroke-width="2" stroke-linecap="round" />
+                <line x1="139" y1="53" x2="143" y2="57" stroke="#4A2E1B" stroke-width="2" stroke-linecap="round" />
+                <line x1="143" y1="53" x2="139" y2="57" stroke="#4A2E1B" stroke-width="2" stroke-linecap="round" />
+                <path d="M128 67 Q135 62 142 67" stroke="#4A2E1B" stroke-width="2" fill="none" stroke-linecap="round" />
+              </g>
+            </g>
+          </svg>
+        </div>
+
+        <!-- Caixa de dica revelada -->
+        <div id="hint-box" class="hidden w-full px-3 py-2 rounded-xl bg-[#FBF6F0] border border-[#E8DACB] text-center">
+          <p id="hint-text" class="text-xs sm:text-sm font-medium text-[#6B442A] italic"></p>
+        </div>
+
+        <!-- Palavra secreta com traços -->
+        <div id="word-display" class="w-full flex flex-wrap items-center justify-center gap-x-1.5 gap-y-2 py-2 min-h-[56px]">
+          <!-- Letras renderizadas via JS -->
+        </div>
+      </div>
+
+      <!-- Teclado virtual em português (confortável para celular) -->
+      <div class="bg-[#F4EAE0] rounded-3xl p-2.5 sm:p-3 border border-[#E8DACB] shadow-inner">
+        <div id="keyboard" class="flex flex-col gap-1.5">
+          <!-- Linhas do teclado via JS -->
+        </div>
+      </div>
+
+      <!-- Ações discretas abaixo do teclado -->
+      <div class="flex items-center justify-between px-1">
+        <button id="btn-change-theme-inline" class="text-xs font-semibold text-[#7B5A44] hover:text-[#4A2E1B] underline underline-offset-2">
+          Trocar tema
+        </button>
+        <p class="text-[11px] text-[#9C7256]">
+          Acentos e <strong>Ç</strong> entram automaticamente
+        </p>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL / TELA DE FIM DE RODADA              -->
+    <!-- ========================================== -->
+    <div id="modal-result" class="hidden fixed inset-0 z-50 bg-[#4A2E1B]/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-[#E8DACB] text-center fade-in">
+        <div id="result-emoji" class="text-4xl mb-2">🎉</div>
+        <h3 id="result-title" class="font-serif-title text-2xl font-bold text-[#4A2E1B]">
+          Muito bem!
+        </h3>
+        <p id="result-subtitle" class="text-xs font-semibold text-[#9C7256] mt-0.5">
+          +100 pontos • Sequência: 1
+        </p>
+
+        <!-- Palavra revelada -->
+        <div class="mt-4 bg-[#FBF6F0] rounded-2xl p-4 border border-[#E8DACB]">
+          <p class="text-[11px] uppercase tracking-wider font-bold text-[#9C7256] mb-1">
+            A palavra era
+          </p>
+          <p id="result-word" class="font-serif-title text-2xl font-bold text-[#D27356] tracking-wide">
+            AMOR
+          </p>
+          <p id="result-message" class="text-sm text-[#6B442A] mt-2 leading-relaxed italic">
+            "Mensagem inspiradora relacionada à palavra."
+          </p>
+        </div>
+
+        <!-- Botões de ação -->
+        <div class="mt-5 flex flex-col gap-2.5">
+          <button id="btn-next-word" class="btn-primary w-full py-3.5 rounded-2xl font-bold text-sm">
+            Próxima Palavra
+          </button>
+          <button id="btn-modal-theme" class="btn-secondary w-full py-3 rounded-2xl font-bold text-sm">
+            Trocar Tema
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ============================================================
+       BANCO DE PALAVRAS EM PORTUGUÊS
+       Categorizado por tema e nível (facil, medio, dificil)
+       Cada item possui: word, hint (dica), message (frase inspiradora)
+       ============================================================ */
+    const WORD_BANK = {
+      culinaria: {
+        name: "Culinária & Sabores",
+        emoji: "🍰",
+        words: [
+          { word: "BOLO", level: "facil", hint: "Doce de forno que reúne a família no café.", message: "Um bolo simples no forno perfuma a casa e aquece as lembranças." },
+          { word: "CAFÉ", level: "facil", hint: "Bebida quente que abre a manhã e a conversa.", message: "Boas histórias quase sempre começam ao redor de uma xícara de café." },
+          { word: "MEL", level: "facil", hint: "Adoçante natural feito pelas abelhas.", message: "Pequenas gentilezas têm o poder de adoçar até os dias difíceis." },
+          { word: "PÃO", level: "facil", hint: "Alimento mais clássico da mesa brasileira.", message: "Partilhar o pão é um dos gestos mais antigos de carinho." },
+          { word: "CANELA", level: "medio", hint: "Especiaria aromática usada em doces e chás.", message: "Os detalhes certos transformam o comum em inesquecível." },
+          { word: "RECEITA", level: "medio", hint: "Passo a passo guardado com afeto no caderno.", message: "Cada receita de família guarda um pedaço da nossa história." },
+          { word: "TEMPERO", level: "medio", hint: "O segredo que dá sabor especial à comida.", message: "Na cozinha e na vida, o melhor tempero sempre será o amor." },
+          { word: "BRIGADEIRO", level: "medio", hint: "Clássico doce brasileiro de festa.", message: "Celebrar as pequenas vitórias deixa a caminhada mais doce." },
+          { word: "CONFEITARIA", level: "dificil", hint: "Arte de preparar bolos e doces com delicadeza.", message: "Paciência e capricho transformam ingredientes simples em arte." },
+          { word: "CARAMELIZAR", level: "dificil", hint: "Técnica de dourar o açúcar ou a cebola no calor.", message: "Às vezes é no calor do processo que o melhor sabor aparece." },
+          { word: "FERMENTAÇÃO", level: "dificil", hint: "Tempo de descanso que faz a massa crescer.", message: "Respeitar o tempo do descanso também faz tudo crescer mais bonito." }
+        ]
+      },
+      livros: {
+        name: "Livros & Palavras",
+        emoji: "📖",
+        words: [
+          { word: "LIVRO", level: "facil", hint: "Abrigo de histórias, memórias e descobertas.", message: "Um bom livro é uma conversa sincera que atravessa o tempo." },
+          { word: "CONTO", level: "facil", hint: "Narrativa curta, mas cheia de significado.", message: "Não é o tamanho da história que importa, mas o que ela desperta em nós." },
+          { word: "POEMA", level: "facil", hint: "Texto feito de versos e emoção.", message: "Onde a fala comum para, a poesia encontra o caminho." },
+          { word: "CAPA", level: "facil", hint: "Primeiro convite para abrir uma obra.", message: "A capa apresenta o livro, mas é o conteúdo que fica na alma." },
+          { word: "CAPÍTULO", level: "medio", hint: "Divisão que organiza a jornada de um livro.", message: "Fechar um capítulo difícil abre espaço para páginas muito melhores." },
+          { word: "HISTÓRIA", level: "medio", hint: "O que vivemos, lembramos e escolhemos contar.", message: "Sua história merece ser honrada em cada linha." },
+          { word: "ESCRITORA", level: "medio", hint: "Mulher que transforma sentimentos em palavras.", message: "Escrever é dar voz ao que o coração já sabia dizer." },
+          { word: "LEITURA", level: "medio", hint: "Hábito que amplia horizontes sem sair do lugar.", message: "Ler acalma o passo e abre janelas dentro da gente." },
+          { word: "INSPIRAÇÃO", level: "dificil", hint: "Fagulha que faz uma ideia nascer no papel.", message: "A inspiração visita mais vezes quem não desiste de tentar." },
+          { word: "MANUSCRITO", level: "dificil", hint: "Obra antes de chegar à versão final impressa.", message: "Toda grande obra começa com um rascunho cheio de coragem." },
+          { word: "REENCONTRO", level: "dificil", hint: "Ato de achar novamente quem ou o que se ama.", message: "Alguns reencontros não são acaso: são cuidado e graça." }
+        ]
+      },
+      fe: {
+        name: "Fé & Reflexão",
+        emoji: "🤍",
+        words: [
+          { word: "PAZ", level: "facil", hint: "O que o coração busca nos dias agitados.", message: "A paz verdadeira começa quando entregamos o que não controlamos." },
+          { word: "FÉ", level: "facil", hint: "Confiança mesmo antes de ver o resultado.", message: "Fé não é ausência de dúvida, é coragem de dar o próximo passo." },
+          { word: "AMOR", level: "facil", hint: "Força que sustenta, cuida e permanece.", message: "Onde existe amor sincero, sempre existe um recomeço." },
+          { word: "GRAÇA", level: "facil", hint: "Favor que se renova a cada nova manhã.", message: "A graça se renova todos os dias — você nunca caminha sozinha." },
+          { word: "ORAÇÃO", level: "medio", hint: "Conversa simples e sincera com Deus.", message: "Mesmo no silêncio, uma oração honesta é sempre ouvida." },
+          { word: "GRATIDÃO", level: "medio", hint: "Olhar que reconhece as bênçãos pequenas.", message: "Um coração grato encontra descanso mesmo na metade do caminho." },
+          { word: "CORAGEM", level: "medio", hint: "Força para seguir mesmo com medo.", message: "Ter coragem é seguir com o coração inteiro, um dia de cada vez." },
+          { word: "BÊNÇÃO", level: "medio", hint: "Presente bom que chega na hora certa.", message: "Às vezes a maior bênção é a força de continuar de pé." },
+          { word: "ESPERANÇA", level: "dificil", hint: "Luz que permanece acesa na espera.", message: "A esperança lembra ao coração que o amanhã pode ser mais leve." },
+          { word: "SERENIDADE", level: "dificil", hint: "Calma profunda diante dos imprevistos.", message: "Serenidade é respirar fundo e confiar no tempo certo das coisas." },
+          { word: "RECOMEÇO", level: "dificil", hint: "Nova chance que a vida oferece para seguir.", message: "Todo fim de ciclo prepara o terreno para um novo recomeço." }
+        ]
+      },
+      cotidiano: {
+        name: "Cotidiano",
+        emoji: "☕",
+        words: [
+          { word: "CASA", level: "facil", hint: "Lugar onde o corpo descansa.", message: "Lar é onde o coração pode finalmente abaixar a guarda." },
+          { word: "SOL", level: "facil", hint: "Ilumina o dia e seca a chuva.", message: "Depois de cada noite longa, o sol sempre encontra um jeito de voltar." },
+          { word: "MÚSICA", level: "facil", hint: "Melodia que muda o clima da casa.", message: "A música alcança lugares onde as palavras às vezes não chegam." },
+          { word: "ABRAÇO", level: "facil", hint: "Gesto silencioso que diz 'estou aqui'.", message: "Um abraço apertado cura mais do que muitos conselhos." },
+          { word: "FAMÍLIA", level: "medio", hint: "Laços que constroem a nossa base.", message: "Cuidar da família é um trabalho diário feito de presença e afeto." },
+          { word: "SORRISO", level: "medio", hint: "Sinal de leveza no meio da rotina.", message: "Um sorriso sincero muda o dia de quem dá e de quem recebe." },
+          { word: "DESCANSO", level: "medio", hint: "Pausa necessária para repor as forças.", message: "Descansar não é desistir; é cuidar de quem carrega tanto." },
+          { word: "CARINHO", level: "medio", hint: "Cuidado traduzido em gestos simples.", message: "Pequenos gestos de carinho sustentam grandes histórias." },
+          { word: "CUMPLICIDADE", level: "dificil", hint: "Parceria que entende até sem palavras.", message: "Ter alguém com cumplicidade deixa qualquer caminhada mais leve." },
+          { word: "ACOLHIMENTO", level: "dificil", hint: "Ato de receber bem e fazer sentir seguro.", message: "Acolher é oferecer um lugar de paz para o outro respirar." },
+          { word: "TRANQUILIDADE", level: "dificil", hint: "Sensação de vida em ritmo leve e seguro.", message: "Tranquilidade é um presente que a gente aprende a cultivar." }
+        ]
+      }
+    };
+
+    const MAX_ERRORS = 6;
+    const HINT_PENALTY = 15;
+    const STORAGE_KEY = "forca_palavras_sabores_v1";
+
+    /* Estado global do jogo */
+    const state = {
+      category: "aleatorio",
+      level: "facil",
+      currentWordObj: null,
+      currentCategoryName: "",
+      guessedLetters: new Set(),
+      errors: 0,
+      hintUsed: false,
+      gameOver: false,
+      score: 0,
+      streak: 0,
+      bestScore: 0,
+      soundEnabled: true,
+      usedWords: new Set()
+    };
+
+    /* ============================================================
+       SÍNTESE DE ÁUDIO VIA WEB AUDIO API (Sem arquivos externos)
+       ============================================================ */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration + 0.02);
+      } catch (e) {
+        // Silencia caso o navegador bloqueie áudio
+      }
+    }
+
+    const sfx = {
+      correct: () => {
+        playTone(523.25, 0.14, "triangle", 0.09, 0);
+        playTone(659.25, 0.18, "triangle", 0.08, 0.06);
+      },
+      wrong: () => {
+        playTone(260, 0.16, "sine", 0.08, 0);
+        playTone(205, 0.22, "sine", 0.08, 0.08);
+      },
+      win: () => {
+        playTone(523.25, 0.18, "triangle", 0.09, 0);
+        playTone(659.25, 0.18, "triangle", 0.09, 0.1);
+        playTone(783.99, 0.28, "triangle", 0.1, 0.2);
+        playTone(1046.5, 0.4, "triangle", 0.09, 0.32);
+      },
+      lose: () => {
+        playTone(320, 0.22, "sine", 0.08, 0);
+        playTone(270, 0.24, "sine", 0.08, 0.14);
+        playTone(210, 0.38, "sine", 0.08, 0.3);
+      },
+      click: () => {
+        playTone(440, 0.06, "sine", 0.04, 0);
+      }
+    };
+
+    /* ============================================================
+       PERSISTÊNCIA NO LOCALSTORAGE
+       ============================================================ */
+    function loadProgress() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) {
+          state.bestScore = Number(saved.bestScore) || 0;
+          state.soundEnabled = saved.soundEnabled !== false;
+        }
+      } catch (e) {
+        // Ignora erro de leitura
+      }
+      updateSoundIcon();
+      updateScoreUI();
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            bestScore: state.bestScore,
+            soundEnabled: state.soundEnabled
+          })
+        );
+      } catch (e) {
+        // Ignora erro de gravação
+      }
+    }
+
+    /* ============================================================
+       NORMALIZAÇÃO DE LETRAS (Acentuação automática e Ç)
+       ============================================================ */
+    function normalizeChar(ch) {
+      return ch
+        .toUpperCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    /* ============================================================
+       SELEÇÃO DE CATEGORIAS E NÍVEIS (Tela Inicial)
+       ============================================================ */
+    const CATEGORIES_UI = [
+      { id: "culinaria", label: "Culinária & Sabores", emoji: "🍰" },
+      { id: "livros", label: "Livros & Palavras", emoji: "📖" },
+      { id: "fe", label: "Fé & Reflexão", emoji: "🤍" },
+      { id: "cotidiano", label: "Cotidiano", emoji: "☕" },
+      { id: "aleatorio", label: "Aleatório (Todos)", emoji: "✨", full: true }
+    ];
+
+    const LEVELS_UI = [
+      { id: "facil", label: "Fácil" },
+      { id: "medio", label: "Médio" },
+      { id: "dificil", label: "Difícil" }
+    ];
+
+    function renderHomeSelectors() {
+      const catGrid = document.getElementById("category-grid");
+      catGrid.innerHTML = "";
+      CATEGORIES_UI.forEach(cat => {
+        const isSelected = state.category === cat.id;
+        const btn = document.createElement("button");
+        btn.className = `px-3 py-2.5 rounded-2xl border text-left text-xs font-bold flex items-center gap-2 transition active:scale-95 ${
+          cat.full ? "col-span-2 justify-center" : ""
+        } ${
+          isSelected
+            ? "bg-[#F7D4C6] border-[#D27356] text-[#4A2E1B] shadow-sm"
+            : "bg-[#FBF6F0] border-[#E8DACB] text-[#7B5A44] hover:bg-[#F4EAE0]"
+        }`;
+        btn.innerHTML = `<span class="text-base">${cat.emoji}</span><span class="truncate">${cat.label}</span>`;
+        btn.addEventListener("click", () => {
+          sfx.click();
+          state.category = cat.id;
+          renderHomeSelectors();
+        });
+        catGrid.appendChild(btn);
+      });
+
+      const lvlGrid = document.getElementById("level-grid");
+      lvlGrid.innerHTML = "";
+      LEVELS_UI.forEach(lvl => {
+        const isSelected = state.level === lvl.id;
+        const btn = document.createElement("button");
+        btn.className = `py-2 rounded-2xl border text-xs font-bold transition active:scale-95 ${
+          isSelected
+            ? "bg-[#6B442A] border-[#6B442A] text-white shadow-sm"
+            : "bg-[#FBF6F0] border-[#E8DACB] text-[#7B5A44] hover:bg-[#F4EAE0]"
+        }`;
+        btn.textContent = lvl.label;
+        btn.addEventListener("click", () => {
+          sfx.click();
+          state.level = lvl.id;
+          renderHomeSelectors();
+        });
+        lvlGrid.appendChild(btn);
+      });
+    }
+
+    /* ============================================================
+       LÓGICA DA RODADA
+       ============================================================ */
+    function pickNextWord() {
+      let pool = [];
+      if (state.category === "aleatorio") {
+        Object.keys(WORD_BANK).forEach(catKey => {
+          const catObj = WORD_BANK[catKey];
+          catObj.words
+            .filter(w => w.level === state.level)
+            .forEach(w => pool.push({ ...w, catName: catObj.name, catEmoji: catObj.emoji }));
+        });
+      } else {
+        const catObj = WORD_BANK[state.category];
+        pool = catObj.words
+          .filter(w => w.level === state.level)
+          .map(w => ({ ...w, catName: catObj.name, catEmoji: catObj.emoji }));
+      }
+
+      // Evita repetir palavras já usadas até esgotar o grupo
+      let available = pool.filter(w => !state.usedWords.has(w.word));
+      if (available.length === 0) {
+        pool.forEach(w => state.usedWords.delete(w.word));
+        available = pool;
+      }
+
+      const chosen = available[Math.floor(Math.random() * available.length)];
+      state.usedWords.add(chosen.word);
+      return chosen;
+    }
+
+    function startRound() {
+      const chosen = pickNextWord();
+      state.currentWordObj = chosen;
+      state.currentCategoryName = `${chosen.catEmoji} ${chosen.catName}`;
+      state.guessedLetters = new Set();
+      state.errors = 0;
+      state.hintUsed = false;
+      state.gameOver = false;
+
+      // Atualiza cabeçalho da rodada
+      document.getElementById("game-cat-badge").textContent = state.currentCategoryName;
+      const lvlLabel = LEVELS_UI.find(l => l.id === state.level)?.label || "Fácil";
+      document.getElementById("game-level-badge").textContent = lvlLabel;
+
+      // Reseta dica
+      const hintBtn = document.getElementById("btn-hint");
+      hintBtn.disabled = false;
+      document.getElementById("btn-hint-text").textContent = `Dica (-${HINT_PENALTY} pts)`;
+      document.getElementById("hint-box").classList.add("hidden");
+
+      // Reseta boneco
+      resetHangmanSVG();
+      renderLives();
+      renderWord();
+      renderKeyboard();
+      updateScoreUI();
+
+      // Mostra tela do jogo
+      document.getElementById("screen-home").classList.add("hidden");
+      document.getElementById("screen-game").classList.remove("hidden");
+      document.getElementById("modal-result").classList.add("hidden");
+    }
+
+    function resetHangmanSVG() {
+      for (let i = 0; i < MAX_ERRORS; i++) {
+        const part = document.getElementById(`part-${i}`);
+        if (part) part.classList.remove("visible");
+      }
+      document.getElementById("face-sad").classList.add("opacity-0");
+      document.getElementById("hangman-body").classList.remove("hangman-swing");
+    }
+
+    function updateHangmanSVG() {
+      for (let i = 0; i < state.errors; i++) {
+        const part = document.getElementById(`part-${i}`);
+        if (part) part.classList.add("visible");
+      }
+      if (state.errors >= MAX_ERRORS) {
+        document.getElementById("face-sad").classList.remove("opacity-0");
+        document.getElementById("hangman-body").classList.add("hangman-swing");
+      }
+    }
+
+    function renderLives() {
+      const container = document.getElementById("lives-dots");
+      container.innerHTML = "";
+      const remaining = MAX_ERRORS - state.errors;
+      for (let i = 0; i < MAX_ERRORS; i++) {
+        const dot = document.createElement("span");
+        dot.className = `w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+          i < remaining ? "bg-[#D27356]" : "bg-[#E8DACB]"
+        }`;
+        container.appendChild(dot);
+      }
+    }
+
+    function renderWord() {
+      const container = document.getElementById("word-display");
+      container.innerHTML = "";
+      const word = state.currentWordObj.word;
+
+      for (const ch of word) {
+        if (ch === " ") {
+          const space = document.createElement("span");
+          space.className = "w-4";
+          container.appendChild(space);
+          continue;
+        }
+        const norm = normalizeChar(ch);
+        const isRevealed = state.guessedLetters.has(norm) || state.gameOver;
+
+        const slot = document.createElement("span");
+        slot.className = `w-7 h-10 sm:w-8 sm:h-11 border-b-[3px] flex items-center justify-center font-serif-title font-bold text-xl sm:text-2xl ${
+          isRevealed ? "border-[#6B442A] text-[#4A2E1B]" : "border-[#D8C2AE] text-transparent"
+        }`;
+
+        if (isRevealed) {
+          const letterSpan = document.createElement("span");
+          letterSpan.textContent = ch;
+          letterSpan.className = "letter-pop";
+          if (state.gameOver && !state.guessedLetters.has(norm)) {
+            letterSpan.classList.add("text-[#D27356]");
+          }
+          slot.appendChild(letterSpan);
+        } else {
+          slot.textContent = "_";
+        }
+        container.appendChild(slot);
+      }
+    }
+
+    const KEY_ROWS = [
+      ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+      ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+      ["Z", "X", "C", "V", "B", "N", "M"]
+    ];
+
+    function renderKeyboard() {
+      const kb = document.getElementById("keyboard");
+      kb.innerHTML = "";
+
+      KEY_ROWS.forEach(row => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "flex justify-center gap-1 sm:gap-1.5";
+        row.forEach(letter => {
+          const btn = document.createElement("button");
+          btn.dataset.letter = letter;
+          btn.textContent = letter;
+          btn.className = "key-btn h-11 sm:h-12 flex-1 max-w-[38px] rounded-xl font-bold text-sm sm:text-base flex items-center justify-center";
+          btn.addEventListener("click", () => handleGuess(letter, btn));
+          rowDiv.appendChild(btn);
+        });
+        kb.appendChild(rowDiv);
+      });
+    }
+
+    function handleGuess(letter, btnEl) {
+      if (state.gameOver || state.guessedLetters.has(letter)) return;
+      state.guessedLetters.add(letter);
+
+      const wordNormalized = normalizeChar(state.currentWordObj.word);
+      const isHit = wordNormalized.includes(letter);
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.classList.add(isHit ? "correct" : "wrong");
+      }
+
+      if (isHit) {
+        sfx.correct();
+        renderWord();
+        checkWin();
+      } else {
+        sfx.wrong();
+        state.errors += 1;
+        updateHangmanSVG();
+        renderLives();
+        if (state.errors >= MAX_ERRORS) {
+          endRound(false);
+        }
+      }
+    }
+
+    function checkWin() {
+      const word = state.currentWordObj.word;
+      const allFound = [...word].every(ch => ch === " " || state.guessedLetters.has(normalizeChar(ch)));
+      if (allFound) {
+        endRound(true);
+      }
+    }
+
+    function endRound(won) {
+      state.gameOver = true;
+      renderWord();
+
+      const levelBonus = state.level === "facil" ? 60 : state.level === "medio" ? 90 : 120;
+      const livesBonus = (MAX_ERRORS - state.errors) * 10;
+      let earned = 0;
+
+      if (won) {
+        sfx.win();
+        state.streak += 1;
+        earned = levelBonus + livesBonus;
+        state.score += earned;
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          saveProgress();
+        }
+      } else {
+        sfx.lose();
+        state.streak = 0;
+      }
+
+      updateScoreUI();
+
+      // Preenche o modal de resultado com um pequeno atraso para ver o desfecho
+      setTimeout(() => {
+        document.getElementById("result-emoji").textContent = won ? "🎉" : "🤍";
+        document.getElementById("result-title").textContent = won ? "Muito bem!" : "Quase lá!";
+        document.getElementById("result-subtitle").textContent = won
+          ? `+${earned} pontos • Sequência: ${state.streak}`
+          : "Não desanime — vamos tentar outra palavra!";
+        document.getElementById("result-word").textContent = state.currentWordObj.word;
+        document.getElementById("result-message").textContent = `“${state.currentWordObj.message}”`;
+        document.getElementById("modal-result").classList.remove("hidden");
+      }, won ? 350 : 600);
+    }
+
+    function updateScoreUI() {
+      document.getElementById("header-best").textContent = state.bestScore;
+      document.getElementById("home-best").textContent = state.bestScore;
+      document.getElementById("home-score").textContent = state.score;
+      document.getElementById("home-streak").textContent = state.streak;
+      document.getElementById("game-score").textContent = state.score;
+      document.getElementById("game-streak").textContent = state.streak;
+    }
+
+    function updateSoundIcon() {
+      document.getElementById("icon-sound-on").classList.toggle("hidden", !state.soundEnabled);
+      document.getElementById("icon-sound-off").classList.toggle("hidden", state.soundEnabled);
+    }
+
+    function goHome() {
+      sfx.click();
+      document.getElementById("modal-result").classList.add("hidden");
+      document.getElementById("screen-game").classList.add("hidden");
+      document.getElementById("screen-home").classList.remove("hidden");
+      updateScoreUI();
+      renderHomeSelectors();
+    }
+
+    /* ============================================================
+       EVENTOS DE BOTÕES & TECLADO FÍSICO (PC)
+       ============================================================ */
+    document.getElementById("btn-start-game").addEventListener("click", () => {
+      sfx.click();
+      startRound();
+    });
+
+    document.getElementById("btn-next-word").addEventListener("click", () => {
+      sfx.click();
+      startRound();
+    });
+
+    document.getElementById("btn-modal-theme").addEventListener("click", goHome);
+    document.getElementById("btn-change-theme-inline").addEventListener("click", goHome);
+    document.getElementById("btn-home-top").addEventListener("click", goHome);
+
+    document.getElementById("btn-sound").addEventListener("click", () => {
+      state.soundEnabled = !state.soundEnabled;
+      updateSoundIcon();
+      saveProgress();
+      if (state.soundEnabled) sfx.click();
+    });
+
+    document.getElementById("btn-hint").addEventListener("click", () => {
+      if (state.gameOver || state.hintUsed) return;
+      state.hintUsed = true;
+      state.score = Math.max(0, state.score - HINT_PENALTY);
+      updateScoreUI();
+      sfx.click();
+
+      const hintBtn = document.getElementById("btn-hint");
+      hintBtn.disabled = true;
+      document.getElementById("btn-hint-text").textContent = "Dica usada";
+
+      document.getElementById("hint-text").textContent = `Dica: ${state.currentWordObj.hint}`;
+      document.getElementById("hint-box").classList.remove("hidden");
+    });
+
+    // Suporte opcional a teclado físico no computador
+    window.addEventListener("keydown", (e) => {
+      const isGameVisible = !document.getElementById("screen-game").classList.contains("hidden");
+      if (!isGameVisible || state.gameOver) return;
+      const key = normalizeChar(e.key);
+      if (/^[A-Z]$/.test(key) && e.key.length === 1) {
+        const btn = document.querySelector(`.key-btn[data-letter="${key}"]`);
+        if (btn && !btn.disabled) handleGuess(key, btn);
+      }
+    });
+
+    // Inicialização
+    window.addEventListener("DOMContentLoaded", () => {
+      loadProgress();
+      renderHomeSelectors();
+    });
+  </script>
+</body>
+</html>
