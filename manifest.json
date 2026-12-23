@@ -1,13 +1,13 @@
 {
-  "background_color": "#ffffff",
-  "dir": "ltr",
-  "display": "standalone",
-  "name": "Jogodepalavras",
-  "orientation": "any",
-  "scope": "/",
+  "name": "Jogo de palavras",
   "short_name": "Forca",
-  "start_url": "/",
+  "id": "Jogo da Forca",
+  "start_url": "./Jogo%20da%20Forca%20-%20PWA.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
   "theme_color": "#ffffff",
-  "id": "Jogo-da-forca",
-  "description": "Jogo da Forca acolhedor em português com categorias temáticas"
+  "dir": "ltr",
+  "description": "Jogo da Forca acolhedor em português com categorias temáticas."
 }
