@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "FORCA-PALAVRAS E SABORES",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "FORCA SABORES",
+  "start_url": "/",
+  "theme_color": "#f2f2f3",
+  "description": "JOGO PARA BAIXAR NO CELULAR",
+  "id": "Forca-Palavras-sabores"
+}
