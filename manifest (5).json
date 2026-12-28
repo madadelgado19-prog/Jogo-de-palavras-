@@ -1,0 +1,13 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Forca-Palavras-sabores",
+  "orientation": "any",
+  "scope": "./",
+  "short_name": "Forca Sabores",
+  "start_url": "./",
+  "theme_color": "#533b3b",
+  "id": "forca-palavras-sabores",
+  "description": "Jogo da forca com palavras e sabores para instalar no celular"
+}
